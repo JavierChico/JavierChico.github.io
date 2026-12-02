@@ -1,0 +1,58 @@
+<!doctype html><html lang="en"><head><script>try{const t=localStorage.getItem('theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch{}</script><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><title>Mathematics and anthropogenic extinction I: ODEs — Javier Chico Vázquez</title><link rel="stylesheet" href="../../../../style.css"><script src="../../../../script.js" defer></script><script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']],displayMath:[['$$','$$'],['\\[','\\]']]},svg:{fontCache:'global'}};</script><script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js"></script></head><body><header class="header"><a class="wordmark" href="../../../../index.html">Javier Chico Vázquez</a><nav aria-label="Main navigation"><a href="../../../../research.html">Research</a><a href="../../../../projects.html">Projects</a><a href="../../../../writing.html">Writing</a><a href="../../../../gallery.html">Field notes</a><a href="../../../../teaching.html">Teaching</a><a href="../../../../assets/cv-javier-chico.pdf">CV</a><a href="mailto:chicovazquez@maths.ox.ac.uk">Contact</a></nav><button class="theme-toggle" type="button" aria-label="Change colour theme"><span class="theme-icon" aria-hidden="true">◐</span><span class="theme-label">Theme</span></button></header><main class="wrap article-wrap"><a class="back-link" href="../../../../writing.html">← All writing</a><header class="article-header"><p class="eyebrow">2024-09-24 / WRITING</p><h1>Mathematics and anthropogenic extinction I: ODEs</h1></header><article class="article-body"><h1>Modelling extinction events</h1>
+<p>Starting from the model presented by Frank et. al. in <a href="https://ir.library.illinoisstate.edu/spora/vol1/iss1/3/">&quot;Investigating Anthropogenic Mammoth Extinction with Mathematical Models&quot;</a>, we will provide some simulations of the ODE system presented for the extinction of mammoths.</p>
+<p>In follow up posts, we will generalise their model to include spatial effects, turning it into a PDE system (a continuum version from their grid based apporach). We start with a simplified dimensionless version fo their ODE model</p>
+<p>$$\frac{dH}{dt}=A_H H(1-H) + B_H \frac{M^2H}{M^2+r^2}$$</p>
+<p>$$\frac{dM}{dt}=A_M M(1-M)(\alpha M-1) - B_M \frac{M^2H}{M^2+r^2}$$</p>
+<p>we neglect their migration term, which will be incorporated in the spatial scenario. Here, \( H \) is the number of humans, \( M \) is the number of mammoths. The parameters represent different phenomenological laws: $\alpha$ represents the <a href="https://en.wikipedia.org/wiki/Allee_effect#Mathematical_models">Alle effect</a> etc..., and the nonlinear coupling is a standard predation term.</p>
+<p>The standard approach to study this system is to linearise around equilibria and study their stability by looking at the sign of the eigenvalues of the Jacobian matrix. A summary of the results for this is presented in their paper, and here we opt to perform a limited parameter sweep. First, we provide code to solve the system, using Scipy's built in integrator and specifying the integration method as RK45. Unlike in other <a href="../../../../posts/2012/08/vorticity_eq/index.html">scenarios</a>, this problem is not stiff and we do not require a stiff integrator. With a future parameter sweep in mind, we set up the function with parameters so that it is easily called later.</p>
+<p><img src="../../../../images/mammoth_figures/ODE_example_1.jpeg" alt="ODE_example!" /></p>
+<pre><code>import numpy as np
+import matplotlib.pyplot as plt
+from scipy.integrate import solve_ivp
+
+def RHS(t,vector,A_H, B_H, r,alpha, A_M,B_M):
+    H = vector[0];M = vector[-1]
+    dHdt = A_H*H*(1-H) + B_H*M**2*H/(M**2+r**2)
+    dMdt = A_M*M*(1-M)*(alpha*M-1) - B_M*M**2*H/(M**2+r**2)
+    return np.array([dHdt,dMdt])
+
+H0=0.1;M0=1
+y0 = np.array([H0,M0])
+params = {
+    'A_H': 1.0, 'B_H': .1, 'A_M': .01, 'B_M': 0.1,'r':.1,'alpha':10
+}
+T = 20;Nt=300
+t_span = (0, T)  # From t=0 to t=10
+t_eval = np.linspace(0, T, Nt)
+# Solve the PDE system
+sol = solve_ivp(
+    lambda t, vector: RHS(t, vector, **params),
+    [0, T],
+    y0,
+    t_eval = t_eval,
+    method='BDF'
+)
+H = sol.y[0,:];M = sol.y[-1,:]
+
+</code></pre>
+<p>By sweeping through values of the initial conditions and integrating both forwards and backwards in time we can construct phase diagrams, plots in \( (H,M)\) space where we can clearly see the stability of the fixed points.</p>
+<p><img src="../../../../images/mammoth_figures/extinction_phase_plots_ODEs.jpeg" alt="ODE_s" title="test" /></p>
+<p>Here, different values of \(A_M \) and \(B_M \) are represented in the grid.</p>
+<form action="https://jchico1.replit.app/solve" method="POST">
+  <label for="A_H">A_H:</label>
+  <input type="text" id="A_H" name="A_H" value="1.0"><br><br>
+  <label for="B_H">B_H:</label>
+  <input type="text" id="B_H" name="B_H" value="0.1"><br><br>
+  <label for="A_M">A_M:</label>
+  <input type="text" id="A_M" name="A_M" value="0.01"><br><br>
+  <label for="B_M">B_M:</label>
+  <input type="text" id="B_M" name="B_M" value="0.1"><br><br>
+  <label for="r">r:</label>
+  <input type="text" id="r" name="r" value="0.1"><br><br>
+  <label for="alpha">alpha:</label>
+  <input type="text" id="alpha" name="alpha" value="10.0"><br><br>
+
+  <input type="submit" value="Solve ODE">
+</form>
+
+</article></main><footer class="footer wrap"><a class="wordmark" href="../../../../index.html">Javier Chico Vázquez</a><div class="footer-right"><a href="mailto:chicovazquez@maths.ox.ac.uk">Email</a><span>© <span data-year></span> Javier Chico Vázquez</span></div></footer></body></html>

@@ -1,0 +1,35 @@
+# Rebuilds posts, places and redirects from Markdown, then publishes to GitHub Pages.
+name: Deploy site
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install mistune==3.2.0 PyYAML==6.0.3
+      - run: |
+          python build_posts.py
+          python build_places.py
+          python build_redirects.py
+          python build_sitemap.py
+      - run: rsync -a --exclude .git --exclude .github --exclude __pycache__ --exclude content --exclude tools --exclude '*.py' --exclude README.md ./ _site/
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+      - id: deployment
+        uses: actions/deploy-pages@v4

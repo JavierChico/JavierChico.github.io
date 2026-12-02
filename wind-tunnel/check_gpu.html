@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<title>Wind tunnel GPU checks</title>
+<style>body{font:14px/1.5 ui-monospace,monospace;margin:24px;max-width:900px}pre{white-space:pre-wrap}</style>
+<script src="solver.js"></script>
+<script src="lbm-gl.js"></script>
+</head>
+<body>
+<h1>Wind tunnel GPU checks</h1>
+<p>Runs in this browser's GPU. Takes about a minute. Results are also stored in <code>window.results</code>.</p>
+<pre id="out">Running…</pre>
+<script>
+// 1. GPU solver against the double-precision CPU reference (solver.js), same configuration.
+// 2. Strouhal number of the stationary circle on the page's own lattice, against Williamson (1988).
+const out = document.getElementById('out'), lines = [], log = s => { lines.push(s); out.textContent = lines.join('\n'); };
+const gpu = (opts) => new LatticeGL(document.createElement('canvas').getContext('webgl2'), opts);
+setTimeout(() => {
+  window.results = {crossCheck: [], strouhal: []};
+  log('GPU vs CPU, 160 x 80, D = 16, U = 0.08 (tauPlus as on the page at Re 100 and 200). Inlet column excluded.');
+  for (const [re, steps] of [[30, 12000], [100, 3000]]) {
+    const cpu = new WindTunnelSolver({nx: 160, ny: 80, diameter: 16, re, inlet: .08});
+    const g = gpu({nx: 160, ny: 80, diameter: 16, inlet: .08, re, sponge: 0, perturb: 0});
+    g.body.x = cpu.body.x; g.body.y = cpu.body.y; g.reset();
+    cpu.step(steps); for (let i = 0; i < steps; i++) g.step(); cpu.diagnostics();
+    const v = g.readVelocity(); let e = 0;
+    for (let i = 0; i < 160 * 80; i++) if (i % 160) e = Math.max(e, Math.hypot(v[4*i] - cpu.ux[i], v[4*i+1] - cpu.uy[i]));
+    results.crossCheck.push({re, steps, maxErrorOverU: e / .08});
+    log(`  Re ${re}, ${steps} steps: max |u_gpu - u_cpu| / U = ${(e / .08).toExponential(2)}`);
+  }
+  log('\nStrouhal number, 640 x 320, D = 32, U = 0.08, sponge and start-up disturbance as on the page; probe 3D downstream.');
+  for (const re of [60, 100, 150, 200]) {
+    const g = gpu({nx: 640, ny: 320, diameter: 32, inlet: .08, re, sponge: 96, perturb: .1});
+    const every = 10, sig = [], px = Math.round(g.body.x + 96), py = Math.round(g.body.y);
+    for (let n = 0; n < 400 * 150; n += every) { for (let k = 0; k < every; k++) g.step(); sig.push(g.readVelocity(px, py, 1, 1)[1]); }
+    const s = sig.slice(sig.length / 2), m = s.reduce((a, b) => a + b) / s.length, up = [];
+    for (let i = 1; i < s.length; i++) if (s[i-1] < m && s[i] >= m) up.push(i - 1 + (m - s[i-1]) / (s[i] - s[i-1]));
+    const St = up.length > 2 ? 32 / (.08 * (up[up.length-1] - up[0]) / (up.length - 1) * every) : NaN;
+    const W = -3.3265 / re + .1816 + 1.6e-4 * re;
+    results.strouhal.push({re, St, williamson: W});
+    log(`  Re ${re}: St = ${St.toFixed(4)} (${up.length - 1} periods; unbounded fit ${W.toFixed(4)}, ratio ${(St / W).toFixed(3)})`);
+  }
+  log('\nDone.');
+}, 50);
+</script>
+</body>
+</html>

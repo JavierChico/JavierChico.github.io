@@ -1,31 +1,21 @@
 <!DOCTYPE html>
 <html lang="en">
-<head>
+<head><script>try{const t=localStorage.getItem('theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch{}</script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>2D Pseudospectral Fluid Simulator</title>
   
   <!-- SEO & Performance Optimization -->
   <meta name="description" content="An interactive real-time 2D Navier-Stokes fluid simulation solving the quasi-steady Poisson streamfunction and vorticity equations in Fourier space using the pseudospectral method.">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
-  
+  <link rel="stylesheet" href="../style.css">
   <link rel="stylesheet" href="styles.css">
+  <script src="../script.js" defer></script>
 </head>
 <body>
 
-  <div class="app-container">
-    
-    <!-- HEADER -->
-    <header class="app-header">
-      <div class="logo-container">
-        <span class="logo-glow"></span>
-        <h1>SpectralFluids<span class="accent">2D</span></h1>
-      </div>
-      <p class="subtitle">Interactive Real-Time Pseudospectral Navier-Stokes Simulator</p>
-    </header>
-
+  <header class="header"><a class="wordmark" href="../index.html">Javier Chico Vázquez</a><nav aria-label="Main navigation"><a href="../research.html">Research</a><a href="../projects.html">Projects</a><a href="../writing.html">Writing</a><a href="../gallery.html">Field notes</a><a href="../teaching.html">Teaching</a><a href="../assets/cv-javier-chico.pdf">CV</a><a href="mailto:chicovazquez@maths.ox.ac.uk">Contact</a></nav><button class="theme-toggle" type="button" aria-label="Change colour theme"><span class="theme-icon" aria-hidden="true">◐</span><span class="theme-label">Theme</span></button></header>
+  <div class="app-container wrap">
+    <div class="app-header"><a class="back-link" href="../projects.html">← Back to projects</a><p class="eyebrow">INTERACTIVE / FLUID MECHANICS</p><h1>Spectral <em>fluids.</em></h1><p class="subtitle">Explore two-dimensional flow with a pseudospectral Navier–Stokes simulation.</p></div>
     <main class="app-layout">
       
       <!-- SIMULATION VIEWPORT -->
@@ -33,7 +23,7 @@
         <div class="canvas-wrapper" id="canvas-wrapper">
           <canvas id="fluid-canvas" width="512" height="512"></canvas>
           <div class="canvas-instructions" id="canvas-instructions">
-            <p>Click & Drag to Stir the Fluid</p>
+            <p>Click or drag to stir the fluid</p>
           </div>
         </div>
         
@@ -107,7 +97,7 @@
 
           <!-- Grid Resolution Selector -->
           <div class="control-item">
-            <label for="select-resolution">Discretization Precision (N)</label>
+            <span class="control-label">Discretization Precision (N)</span>
             <div class="segmented-control">
               <input type="radio" id="res-64" name="resolution" value="64">
               <label for="res-64">64 &times; 64</label>
@@ -237,12 +227,10 @@
     </main>
 
     <!-- FOOTER -->
-    <footer class="app-footer">
-      <p>Built with Pure Vanilla JS & HTML5 Canvas. Solved pseudospectrally using 2D FFT & RK2 Integration.</p>
-    </footer>
+    <footer class="app-footer"><a href="../projects.html">← Back to projects</a><span>© <span data-year></span> Javier Chico Vázquez</span></footer>
 
   </div>
 
-  <script type="module" src="app.js"></script>
+  <script src="bundle.js"></script>
 </body>
 </html>

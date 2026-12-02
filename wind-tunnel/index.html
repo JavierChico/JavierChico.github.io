@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <script>try{const t=localStorage.getItem('theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch{}</script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="An interactive two-dimensional wind tunnel computed live in the browser. Drag and turn shapes in the flow and watch vortex shedding.">
+  <title>Wind tunnel — Javier Chico Vázquez</title>
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="tunnel.css">
+  <script src="../script.js" defer></script>
+  <script src="lbm-gl.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+<header class="header">
+  <a class="wordmark" href="../index.html">Javier Chico Vázquez</a>
+  <nav aria-label="Main navigation"><a href="../research.html">Research</a><a href="../projects.html">Projects</a><a href="../writing.html">Writing</a><a href="../gallery.html">Field notes</a><a href="../teaching.html">Teaching</a><a href="../assets/cv-javier-chico.pdf">CV</a><a href="mailto:chicovazquez@maths.ox.ac.uk">Contact</a></nav>
+  <button class="theme-toggle" type="button" aria-label="Change colour theme"><span class="theme-icon" aria-hidden="true">◐</span><span class="theme-label">Theme</span></button>
+</header>
+<main class="wrap tunnel-page">
+  <a class="back-link" href="../projects.html">← Back to projects</a>
+  <header class="page-intro tunnel-intro">
+    <p class="eyebrow">INTERACTIVE / FLUID FLOW</p>
+    <h1>Wind tunnel</h1>
+    <p>Place a shape in the flow, drag and turn it, and watch its wake develop. Compare blunt and streamlined shapes across Reynolds numbers.</p>
+  </header>
+  <section class="tunnel-instrument" aria-label="Interactive wind tunnel">
+    <div class="transport" aria-label="Simulation controls">
+      <button class="primary-action" id="toggle-play" type="button" aria-pressed="false">Start</button>
+      <button id="reset-flow" type="button">Reset flow</button>
+      <button id="centre-body" type="button" title="Move back to the starting position, keeping the flow">Return object</button>
+      <span class="status" id="status" role="status">Loading…</span>
+    </div>
+    <div class="tunnel-stage" id="tunnel-stage">
+      <canvas id="tunnel-canvas" tabindex="0" aria-label="Moving tracer particles around a draggable object" aria-describedby="tunnel-help">Your browser does not support the canvas element.</canvas>
+      <div class="stage-readout"><span aria-hidden="true">FLOW →</span><span>tU/L <span id="simulation-time">0.0</span></span></div>
+    </div>
+    <div class="flow-readouts"><span>Flow times L/U per second <span id="flow-rate">—</span></span><span id="body-state">Object held still</span></div>
+    <div class="stage-caption"><p id="tunnel-help">Drag the object to move it. Focus the canvas and use the arrow keys (Shift moves faster) and [ ] to turn it. Press Space to pause or resume.</p><span>2D / GPU / LIVE</span></div>
+    <div class="control-rack">
+      <section class="control-group geometry-controls" aria-labelledby="geometry-title">
+        <div class="control-heading"><div><p class="eyebrow">01 / GEOMETRY</p><h2 id="geometry-title">Object</h2></div><label class="select-label" for="shape">Shape</label></div>
+        <div class="select-row"><select id="shape" aria-label="Object shape"><optgroup label="Bluff bodies"><option value="circle">Circle</option><option value="ellipse">Ellipse</option><option value="box">Rounded rectangle</option><option value="plate">Flat plate</option><option value="dsection">D-section</option><option value="triangle">Triangle</option><option value="trefoil">Trefoil</option></optgroup><optgroup label="Streamlined"><option value="aerofoil">Thick aerofoil</option><option value="shark">Shark</option></optgroup></select><span class="inline-note">Changing shape resets the flow.</span></div>
+        <div class="slider-control angle-control"><label for="angle">Angle</label><output id="angle-value" for="angle">0°</output><input id="angle" type="range" min="-180" max="180" step="5" value="0"><div class="range-ends"><span>−180°</span><span>180°</span></div></div>
+        <p class="control-note">Positive angles raise the upstream end. The object turns smoothly and keeps the flow. <span id="reynolds-length">L is the diameter, 32 cells.</span></p>
+      </section>
+      <section class="control-group" aria-labelledby="conditions-title">
+        <div class="control-heading"><div><p class="eyebrow">02 / FLOW</p><h2 id="conditions-title">Conditions</h2></div></div>
+        <div class="slider-control"><label for="reynolds">Reynolds number</label><output id="reynolds-value" for="reynolds">100</output><input id="reynolds" type="range" min="20" max="200" step="10" value="100"><div class="range-ends"><span>20</span><span>200</span></div></div>
+        <div class="slider-control"><label for="speed">Flow times per second</label><output id="speed-value" for="speed">4</output><input id="speed" type="range" min="1" max="8" step="1" value="4"><div class="range-ends"><span>Slow</span><span>Fast</span></div></div>
+        <div class="slider-control"><label for="particle-count">Particles</label><output id="particle-count-value" for="particle-count">16,000</output><input id="particle-count" type="range" min="2000" max="40000" step="2000" value="16000"><div class="range-ends"><span>2,000</span><span>40,000</span></div></div>
+        <div class="slider-control"><label for="trail-length">Trail length</label><output id="trail-length-value" for="trail-length">6</output><input id="trail-length" type="range" min="0" max="30" step="1" value="6"><div class="range-ends"><span>Off</span><span>Long</span></div></div>
+        <div class="select-row seeding-row"><label class="select-label" for="seeding">Particle release</label><select id="seeding"><option value="rake">Smoke lines</option><option value="uniform">Everywhere</option></select></div>
+      </section>
+    </div>
+    <details class="model-details">
+      <summary>About this model</summary>
+      <div class="model-copy"><p>The flow is two-dimensional, time-dependent and incompressible in the low-Mach-number limit, computed live on the graphics card with a lattice Boltzmann method (D2Q9, two-relaxation-time collision). The lattice is uniform, 640 × 320 cells. The circle is 32 cells across (D), so the tunnel is 20D long and 10D high. The other shapes are drawn at a similar size; the aerofoil and shark are longer. The inlet supplies uniform flow, the top and bottom are slip boundaries, and the moving object imposes no-slip through a staircase bounce-back surface. The last three object lengths before the outlet are a sponge whose viscosity rises smoothly, absorbing vortices before they reach the open outlet; the object is kept upstream of it.</p><p>Reynolds number is Re = UL/ν, with U the inlet speed and L the usual length for each shape. L is the diameter for the circle and D-section, the length for the ellipse, rectangle and shark, the height for the plate, the length along the flow for the triangle, the outer diameter for the trefoil, and the chord for the aerofoil. L does not change when the object turns. The slider changes ν with U and L fixed. Time is shown in flow times L/U. The speed control only sets how many flow times are computed per real second, and the simulation slows down if the graphics card cannot keep up.</p><p>Dragging prescribes the object’s motion. It accelerates smoothly towards the pointer at no more than the inflow speed, so the solid and its wake respond physically rather than teleporting; the faint ring marks the target when the object is still on its way. Turning works the same way: the object rotates as a rigid body, its surface moving with the rotation, and no point of it moves faster than half the inflow speed.</p><p>The aerofoil is a NACA four-digit section with 4% camber and 24% thickness: thick, to be resolved by about 11 cells. The shark is a simplified outline. All surfaces are staircase approximations on the grid, so thin features such as fin tips are only a few cells wide.</p><p>Reset starts from uniform flow with a small, smooth sideways disturbance, about 10% of the inflow speed, one object length behind the body. Without it a perfectly symmetric start delays the onset of shedding for a long time; below the onset Reynolds number the disturbance simply decays.</p><p>Particles are passive tracers advected with the computed velocity (midpoint rule, every four lattice steps). Their trails are recent pathlines, not streamlines, and display settings do not change the fluid.</p><p>This is a qualitative, exploratory simulation: finite domain, two-dimensional, coarse near the surface. It does not report forces or boundary-layer thickness. See the notes below for what can and cannot be read from it.</p><p><a href="https://doi.org/10.1016/S0021-9991(02)00022-0">Moving boundaries in lattice Boltzmann methods ↗</a></p></div>
+    </details>
+  </section>
+  <section class="reading-section" aria-labelledby="reading-title">
+    <div><p class="eyebrow">READING</p><h2 id="reading-title">Ideas behind the flow</h2></div>
+    <div class="reading-links"><a href="read.html#reynolds"><span>01</span><strong>Reynolds number</strong><b aria-hidden="true">↗</b></a><a href="read.html#boundary-layers"><span>02</span><strong>Boundary layers</strong><b aria-hidden="true">↗</b></a><a href="read.html#vortex-shedding"><span>03</span><strong>Vortex shedding</strong><b aria-hidden="true">↗</b></a></div>
+  </section>
+</main>
+<footer class="footer wrap"><a class="wordmark" href="../index.html">Javier Chico Vázquez</a><div class="footer-right"><a href="../projects.html">Projects ↗</a><span>© <span data-year></span> Javier Chico Vázquez</span></div></footer>
+</body>
+</html>

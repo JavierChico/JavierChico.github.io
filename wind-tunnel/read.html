@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <script>try{const t=localStorage.getItem('theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch{}</script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="An interactive two-dimensional wind tunnel computed live in the browser. Drag and turn shapes in the flow and watch vortex shedding.">
+  <title>Ideas behind the flow — Javier Chico Vázquez</title>
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="tunnel.css">
+  <script src="../script.js" defer></script>
+</head>
+<body>
+<header class="header">
+  <a class="wordmark" href="../index.html">Javier Chico Vázquez</a>
+  <nav aria-label="Main navigation"><a href="../research.html">Research</a><a href="../projects.html">Projects</a><a href="../writing.html">Writing</a><a href="../gallery.html">Field notes</a><a href="../teaching.html">Teaching</a><a href="../assets/cv-javier-chico.pdf">CV</a><a href="mailto:chicovazquez@maths.ox.ac.uk">Contact</a></nav>
+  <button class="theme-toggle" type="button" aria-label="Change colour theme"><span class="theme-icon" aria-hidden="true">◐</span><span class="theme-label">Theme</span></button>
+</header>
+<main class="wrap tunnel-page"><a class="back-link" href="index.html">← Back to the wind tunnel</a><article class="reading-article"><section><h1>Ideas behind the flow</h1>
+<p>Three short companions to the <a href="index.html">wind tunnel</a>. The experiment is a two-dimensional numerical illustration at modest Reynolds numbers. Particle trails help reveal motion; they are not a measurement of pressure, force or boundary-layer thickness.</p>
+</section><section><h2 id="reynolds">Reynolds number</h2>
+<p>Imagine keeping an object and the incoming flow speed fixed while changing the fluid's viscosity. The competition is between the transport of momentum by the flow and its diffusion by viscosity. Using an object length D and an incoming speed U, their characteristic times are D/U and D²/ν. Their ratio gives the Reynolds number:</p>
+<p><strong>Re = UD/ν.</strong></p>
+<p>With length scaled by D, velocity by U, time by D/U and pressure by ρU², incompressible Newtonian flow obeys</p>
+<p><strong>∂u/∂t + (u · ∇)u = −∇p + Re⁻¹∇²u, ∇ · u = 0.</strong></p>
+<p>Here ν is kinematic viscosity. For this experiment, D is the object's maximum dimension: the circle diameter or the horizontal extent of the ellipse and rounded rectangle. The slider changes ν while keeping U and D fixed. The displayed clock is the dimensionless time tU/D, not seconds of an experiment with a specified physical size.</p>
+<p>Matching Re is useful, but it is not sufficient by itself: geometry, confinement, initial conditions and boundary motion matter too. Dragging the object introduces its velocity and acceleration. Re based on the incoming flow is still a useful reference; it does not fully describe the resulting unsteady problem. Changing Re during a run also produces a transient rather than immediately selecting a developed wake.</p>
+<p><strong>Try it.</strong> Keep the circle still, compare Re = 20 and Re = 100, and allow several flow times for the wake to develop. Reset between comparisons if you want the same initial condition. The larger-Re case need not look different immediately.</p>
+<p><a href="https://wwwold.mathematik.tu-dortmund.de/~featflow/en/benchmarks/cfdbenchmarking/flow/dfg_benchmark2_re100.html">Reference: the DFG cylinder benchmark definitions</a>. That benchmark has different lateral boundaries and inlet flow from this experiment; its numerical reference values cannot be transferred directly.</p>
+</section><section><h2 id="boundary-layers">Boundary layers</h2>
+<p>At a solid surface, viscous fluid takes the local velocity of that surface: the no-slip condition. This applies to the moving object too. Fluid adjacent to a translating object is driven by its motion; merely preventing fluid from entering the object would describe a different problem.</p>
+<p>When inertia dominates away from a surface, the adjustment to no-slip can be concentrated in a thin boundary layer. A useful scaling comes from steady attached flow over a flat plate. Balancing streamwise advection U²/L against transverse viscous diffusion νU/δ² gives</p>
+<p><strong>δ/L ∼ Re<sub>L</sub>⁻¹ᐟ², Re<sub>L</sub> = UL/ν.</strong></p>
+<p>This is a scaling under particular assumptions, not a universal thickness formula around a moving curved object. Surface curvature, pressure gradients, separation and unsteadiness change the problem. In particular, an adverse pressure gradient can decelerate near-surface flow and lead to separation, feeding a wake downstream.</p>
+<p>The distinction between the object and the computational edges matters. The object is no-slip; the top and bottom edges are slip boundaries. Slip removes tangential viscous stress there, but still prevents normal flow across those edges. They approximate distant surroundings only when their influence is sufficiently small.</p>
+<p>This simulation has a uniform grid and an object only 32 cells across. It can illustrate flow deflection and wake development, but it does not resolve a thin boundary layer accurately enough to extract a trustworthy thickness or wall stress. Increasing Re without increasing resolution would make that limitation more severe.</p>
+<p><strong>Try it.</strong> Move the object slowly across the incoming flow, stop, and watch the fluid continue evolving. Use short particle trails near the surface: long trails obscure the distinction between where a particle has been and where the nearby fluid is moving now.</p>
+<p><a href="https://web.mit.edu/13.021/demos/lectures/lecture16.pdf">Reference: MIT notes on the Blasius laminar boundary layer</a>.</p>
+</section><section><h2 id="vortex-shedding">Vortex shedding</h2>
+<p>A steady incoming flow does not guarantee a steady wake. For a circular cylinder, increasing Reynolds number can destabilize the steady wake and produce an alternating sequence of vortices. The resulting periodic state is associated with the Bénard–von Kármán instability. Its onset and frequency depend on the physical configuration, including confinement; a visually plausible vortex street does not establish a solver's quantitative accuracy.</p>
+<p>If a developed wake has a shedding frequency f, its dimensionless frequency is the Strouhal number:</p>
+<p><strong>St = fD/U.</strong></p>
+<p>Count the time between equivalent events, such as successive vortices shed from the same side. Consecutive vortices on opposite sides are approximately half a cycle apart. In a numerical comparison, the flow must first settle into its developed regime, and results must be checked against spatial and temporal resolution and the domain boundaries.</p>
+<p>Dragging introduces another source of vortices. A swirl shed while accelerating an object is not, by itself, evidence of a self-sustained wake instability. Hold the object still after moving it and distinguish the departing disturbance from any subsequent repeated shedding. A perfectly symmetric numerical state may also delay the growth of an unstable asymmetric mode; a small physical disturbance can reveal it without prescribing an artificial vortex pattern.</p>
+<p>A particle trail is a short portion of a <strong>pathline</strong>: the route followed by a fluid tracer through time. A streamline is everywhere tangent to the velocity field at one instant. These coincide in steady flow, but generally differ in the moving-object experiment. Particles are passive markers here: changing their number, release pattern or trail length does not change the computed fluid.</p>
+<p><strong>Try it.</strong> Choose the circle at Re = 100 with smoke lines and hold it still: the street appears within roughly ten flow times. Count the flow-time clock over several vortices from one side. Then drag the object sideways and hold it again, and watch the old street being carried away while a new one forms. At Re = 40, just below the onset near Re ≈ 47 reported by Provansal, Mathis and Boyer, the start-up disturbance decays slowly and no street forms.</p>
+<p>For a stationary circle on this lattice, the measured Strouhal number is 0.176 at Re = 100 and 0.208 at Re = 200. That is 5–12% above Williamson's fit to unbounded-flow experiments over Re = 60–200, which predicts 0.164 and 0.197. This is consistent with the 10% blockage by the slip walls, which is expected to raise the frequency, and with the coarse staircase surface; their separate contributions have not been quantified. The figures come from the page <code>check_gpu.html</code> next to the simulator.</p>
+<p><strong>Try it with other shapes.</strong> Bodies with sharp edges, such as the plate, triangle and D-section, separate at their corners and shed strongly. The thick aerofoil at a small angle keeps the flow attached and leaves a thin, steady, deflected wake; that deflection is the counterpart of lift. On this lattice, the aerofoil wake stays steady at Re = 100 even at 20°, but sheds at Re = 200 from about 15°. Turning a shape breaks its up–down symmetry, and the street then forms on a tilted, uneven wake. These observations come from the simulation; the shapes other than the circle have not been compared with reference data.</p>
+<p><a href="https://doi.org/10.1063/1.866978">Reference: Williamson (1988), Defining a universal and continuous Strouhal–Reynolds number relationship for the laminar vortex shedding of a circular cylinder, Physics of Fluids 31, 2742</a>.</p>
+<p><a href="https://doi.org/10.1017/S0022112087002222">Reference: Provansal, Mathis &amp; Boyer (1987), Bénard–von Kármán instability: transient and forced regimes</a>. <a href="https://wwwold.mathematik.tu-dortmund.de/~featflow/en/benchmarks/cfdbenchmarking/flow/dfg_benchmark2_re100.html">The DFG benchmark</a> gives an example of how developed wake periods and forces are assessed in a specified channel geometry.</p>
+</section></article></main>
+<footer class="footer wrap"><a class="wordmark" href="../index.html">Javier Chico Vázquez</a><div class="footer-right"><a href="../projects.html">Projects ↗</a><span>© <span data-year></span> Javier Chico Vázquez</span></div></footer>
+</body>
+</html>
